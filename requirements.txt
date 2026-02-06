@@ -1,0 +1,9 @@
+Django==5.0
+djangorestframework
+requests
+beautifulsoup4
+gunicorn
+django-cors-headers
+whitenoise
+psycopg2-binary
+dj-database-url
