@@ -2,5 +2,5 @@ from django.urls import path
 from .views import scrape_board
 
 urlpatterns = [
-    path('scrape/', scrape_board, name='scrape'),
+    path('scrape-board/', scrape_board, name='scrape-board'),  # ✅ Changed to match your app
 ]

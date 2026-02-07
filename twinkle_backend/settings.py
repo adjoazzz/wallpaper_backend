@@ -11,8 +11,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
-import os  # ← ADD THIS IMPORT
-import dj_database_url  # ← ADD THIS IMPORT
+import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -25,13 +24,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure--76exuqg#3)x_)^k=#5m&3rx^*!$2c(948v6o(p$phayxlm)#('
 
 # SECURITY WARNING: don't run with debug turned on in production!
-# ← REPLACE THE LINE BELOW:
-# DEBUG = True
-DEBUG = os.getenv('DEBUG', 'False') == 'True'  # ← WITH THIS LINE
+DEBUG = os.getenv('DEBUG', 'True') == 'True'  # True for local, False on Render
 
-# ← REPLACE THE LINE BELOW:
-# ALLOWED_HOSTS = ['192.168.100.83', 'localhost', '127.0.0.1', '10.10.11.207', '10.233.158.194']
-ALLOWED_HOSTS = ['*']  # ← WITH THIS LINE (Render handles security)
+ALLOWED_HOSTS = ['*']  # Render handles security
 
 
 # Application definition
@@ -51,7 +46,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',  # ← ADD THIS LINE (right after SecurityMiddleware)
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -60,17 +55,8 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "http://localhost:5174", 
-    "http://127.0.0.1:5174", 
-    "http://10.10.11.207:5174",
-    "http://192.168.100.83:5174",
-    "http://127.0.0.1:5173",
-    "http://localhost:5173"
-]
-
+# CORS settings - Allow all origins for mobile apps
+CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
 
 ROOT_URLCONF = 'twinkle_backend.urls'
@@ -96,21 +82,23 @@ WSGI_APPLICATION = 'twinkle_backend.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-# ← REPLACE THIS ENTIRE DATABASES SECTION:
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
-
-# ← WITH THIS:
-DATABASES = {
-    'default': dj_database_url.config(
-        default='sqlite:///' + str(BASE_DIR / 'db.sqlite3'),
-        conn_max_age=600
-    )
-}
+# Use dj-database-url on Render, SQLite locally
+try:
+    import dj_database_url
+    DATABASES = {
+        'default': dj_database_url.config(
+            default='sqlite:///' + str(BASE_DIR / 'db.sqlite3'),
+            conn_max_age=600
+        )
+    }
+except ImportError:
+    # Fallback to SQLite if dj-database-url is not installed (local development)
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -148,10 +136,14 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
-
-# ← ADD THESE LINES BELOW STATIC_URL:
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
+# Use WhiteNoise for static files on Render
+try:
+    import whitenoise
+    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+except ImportError:
+    pass  # WhiteNoise not installed, use default storage
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/6.0/ref/settings/#default-auto-field
